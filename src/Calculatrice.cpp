@@ -42,6 +42,14 @@ void Calculatrice::appliquerOperation() {
 }
 
 void Calculatrice::traiterOperateur(Operateur op) {
+    // Les opérateurs binaires sont associatifs à gauche :
+    // on exécute tout opérateur en attente de priorité supérieure ou égale,
+    // sans jamais franchir une parenthèse ouvrante.
+    while (!pileOperateurs.empty() &&
+           pileOperateurs.top() != Operateur::ParentheseOuvrante &&
+           Outils::priorite(pileOperateurs.top()) >= Outils::priorite(op)) {
+        appliquerOperation();
+    }
     pileOperateurs.push(op);
 }
 
@@ -81,25 +89,65 @@ double Calculatrice::lireNombre(const std::string& expression, std::size_t& inde
 double Calculatrice::evaluer(const std::string& expression) {
     reinitialiser();
 
+    bool attendOperande = true;
     std::size_t i = 0;
+
     while (i < expression.size()) {
         unsigned char c = static_cast<unsigned char>(expression[i]);
+
         if (std::isspace(c)) {
             ++i;
             continue;
         }
+
         if (std::isdigit(c) || c == '.') {
+            if (!attendOperande) {
+                throw std::invalid_argument("Erreur de syntaxe : deux nombres consecutifs sans operateur");
+            }
             pileNombres.push(lireNombre(expression, i));
+            attendOperande = false;
             continue;
         }
-        throw std::invalid_argument("Caractere non encore pris en charge");
+
+        if (c == '+' || c == '-' || c == '*' || c == '/') {
+            if (attendOperande) {
+                throw std::invalid_argument("Erreur de syntaxe : operateur binaire inattendu");
+            }
+
+            Operateur op = Operateur::Addition;
+            if (c == '+') {
+                op = Operateur::Addition;
+            } else if (c == '-') {
+                op = Operateur::Soustraction;
+            } else if (c == '*') {
+                op = Operateur::Multiplication;
+            } else {
+                op = Operateur::Division;
+            }
+
+            traiterOperateur(op);
+            attendOperande = true;
+            ++i;
+            continue;
+        }
+
+        throw std::invalid_argument("Erreur de syntaxe : caractere invalide dans l'expression");
     }
 
-    if (pileNombres.empty()) {
-        throw std::invalid_argument("Expression vide");
+    if (pileNombres.empty() && pileOperateurs.empty()) {
+        throw std::invalid_argument("Erreur de syntaxe : expression vide");
     }
+
+    if (attendOperande) {
+        throw std::invalid_argument("Erreur de syntaxe : expression incomplete");
+    }
+
+    while (!pileOperateurs.empty()) {
+        appliquerOperation();
+    }
+
     if (pileNombres.size() != 1) {
-        throw std::invalid_argument("Expression invalide : operateur manquant");
+        throw std::runtime_error("Erreur interne : resultat ambigu apres evaluation");
     }
 
     return pileNombres.top();
