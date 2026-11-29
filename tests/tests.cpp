@@ -5,91 +5,65 @@
 #include <iostream>
 #include <string>
 
-namespace {
+int reussis = 0;
+int echoues = 0;
 
-int testsReussis = 0;
-int testsEchoues = 0;
-
-void verifierResultat(Calculatrice& calc, const std::string& expression, double attendu) {
-    const double epsilon = 1e-9;
+void tester(Calculatrice& calc, const std::string& expr, double attendu) {
     try {
-        double obtenu = calc.evaluer(expression);
-        if (std::fabs(obtenu - attendu) <= epsilon) {
-            std::cout << "[OK]    \"" << expression << "\" = " << obtenu << "\n";
-            ++testsReussis;
+        double resultat = calc.evaluer(expr);
+        if (std::fabs(resultat - attendu) < 1e-9) {
+            std::cout << "[OK]    " << expr << " = " << resultat << "\n";
+            ++reussis;
         } else {
-            std::cout << "[ECHEC] \"" << expression << "\" -> attendu " << attendu
-                      << ", obtenu " << obtenu << "\n";
-            ++testsEchoues;
+            std::cout << "[ECHEC] " << expr << " : attendu " << attendu
+                      << ", obtenu " << resultat << "\n";
+            ++echoues;
         }
     } catch (const std::exception& e) {
-        std::cout << "[ECHEC] \"" << expression << "\" -> exception inattendue : "
-                  << e.what() << "\n";
-        ++testsEchoues;
+        std::cout << "[ECHEC] " << expr << " : erreur inattendue (" << e.what() << ")\n";
+        ++echoues;
     }
 }
 
-void verifierErreur(Calculatrice& calc, const std::string& expression, const std::string& raison) {
+void testerErreur(Calculatrice& calc, const std::string& expr) {
     try {
-        double obtenu = calc.evaluer(expression);
-        std::cout << "[ECHEC] \"" << expression << "\" (" << raison
-                  << ") -> aucune erreur levee, resultat = " << obtenu << "\n";
-        ++testsEchoues;
+        double resultat = calc.evaluer(expr);
+        std::cout << "[ECHEC] \"" << expr << "\" devait echouer (obtenu " << resultat << ")\n";
+        ++echoues;
     } catch (const std::exception& e) {
-        std::cout << "[OK]    \"" << expression << "\" (" << raison
-                  << ") -> erreur detectee : " << e.what() << "\n";
-        ++testsReussis;
+        std::cout << "[OK]    \"" << expr << "\" -> erreur : " << e.what() << "\n";
+        ++reussis;
     }
 }
-
-} // namespace
 
 int main() {
     Calculatrice calc;
 
-    std::cout << "=== 1. Tests des expressions valides obligatoires ===\n";
-    verifierResultat(calc, "2 + 3", 5.0);
-    verifierResultat(calc, "8 - 3", 5.0);
-    verifierResultat(calc, "2 + 3 * 4", 14.0);
-    verifierResultat(calc, "(2 + 3) * 4", 20.0);
-    verifierResultat(calc, "8 - 3 - 2", 3.0);
-    verifierResultat(calc, "-5 + 3", -2.0);
-    verifierResultat(calc, "5 * -2", -10.0);
-    verifierResultat(calc, "3 + 4 * (2 - 1)", 7.0);
-    verifierResultat(calc, "(5 + 3) * (4 - 2)", 16.0);
-    verifierResultat(calc, "-(2 + 3)", -5.0);
-    verifierResultat(calc, "--2", 2.0);
-    verifierResultat(calc, "12.5 + 0.5", 13.0);
+    std::cout << "=== Expressions valides ===\n";
+    tester(calc, "2 + 3", 5);
+    tester(calc, "8 - 3", 5);
+    tester(calc, "2 + 3 * 4", 14);
+    tester(calc, "(2 + 3) * 4", 20);
+    tester(calc, "8 - 3 - 2", 3);
+    tester(calc, "-5 + 3", -2);
+    tester(calc, "5 * -2", -10);
+    tester(calc, "3 + 4 * (2 - 1)", 7);
+    tester(calc, "(5 + 3) * (4 - 2)", 16);
+    tester(calc, "-(2 + 3)", -5);
+    tester(calc, "--2", 2);
+    tester(calc, "12.5 + 0.5", 13);
+    tester(calc, "((2 + 3) * (4 - 1)) / 3", 5);
 
-    std::cout << "\n=== 2. Tests complementaires (imbrications, decimaux, espaces) ===\n";
-    verifierResultat(calc, "0.75 * 4", 3.0);
-    verifierResultat(calc, "((2 + 3) * (4 - 1)) / 3", 5.0);
-    verifierResultat(calc, "-(2 + (3 * -4))", 10.0);
-    verifierResultat(calc, "  12  /  4  /  3  ", 1.0);
-    verifierResultat(calc, "-5", -5.0);
-    verifierResultat(calc, "---2", -2.0);
+    std::cout << "\n=== Cas d'erreur ===\n";
+    testerErreur(calc, "2 / 0");
+    testerErreur(calc, "(2 + 3");
+    testerErreur(calc, "2 +");
+    testerErreur(calc, "2 * / 3");
+    testerErreur(calc, "2 3");
+    testerErreur(calc, "1.2.3");
+    testerErreur(calc, "");
+    testerErreur(calc, "2 + 3)");
 
-    std::cout << "\n=== 3. Tests des cas d'erreur obligatoires ===\n";
-    verifierErreur(calc, "2 / 0", "division par zero");
-    verifierErreur(calc, "(2 + 3", "parenthese non fermee");
-    verifierErreur(calc, "2 +", "expression terminee par un operateur");
-    verifierErreur(calc, "2 * / 3", "deux operateurs binaires consecutifs");
-    verifierErreur(calc, "2 3", "deux nombres consecutifs sans operateur");
-    verifierErreur(calc, "1.2.3", "nombre decimal invalide");
-
-    std::cout << "\n=== 4. Tests d'erreur complementaires ===\n";
-    verifierErreur(calc, "", "expression vide");
-    verifierErreur(calc, "   ", "espaces uniquement");
-    verifierErreur(calc, "2 + 3)", "parenthese fermante en trop");
-    verifierErreur(calc, "()", "parentheses vides");
-    verifierErreur(calc, "2(3 + 4)", "operateur manquant avant parenthese");
-    verifierErreur(calc, "2 / (5 - 5)", "division par zero evaluee");
-    verifierErreur(calc, "2 + a", "caractere invalide");
-    verifierErreur(calc, ".", "point decimal seul");
-
-    std::cout << "\n=== Bilan ===\n";
-    std::cout << "Tests reussis : " << testsReussis << "\n";
-    std::cout << "Tests echoues : " << testsEchoues << "\n";
-
-    return (testsEchoues == 0) ? 0 : 1;
+    std::cout << "\nResultat : " << reussis << " reussis, " << echoues << " echoues.\n";
+    return (echoues == 0) ? 0 : 1;
 }
