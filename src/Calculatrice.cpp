@@ -42,6 +42,13 @@ void Calculatrice::appliquerOperation() {
 }
 
 void Calculatrice::traiterOperateur(Operateur op) {
+    // La négation unaire est associative à droite (ex: --2 = -(-2)) :
+    // on l'empile directement sans dépiler une éventuelle négation précédente.
+    if (Outils::estUnaire(op)) {
+        pileOperateurs.push(op);
+        return;
+    }
+
     // Les opérateurs binaires sont associatifs à gauche :
     // on exécute tout opérateur en attente de priorité supérieure ou égale,
     // sans jamais franchir une parenthèse ouvrante.
@@ -54,7 +61,17 @@ void Calculatrice::traiterOperateur(Operateur op) {
 }
 
 void Calculatrice::traiterParentheseFermante() {
-    throw std::runtime_error("Parentheses non encore implementees");
+    while (!pileOperateurs.empty() &&
+           pileOperateurs.top() != Operateur::ParentheseOuvrante) {
+        appliquerOperation();
+    }
+
+    if (pileOperateurs.empty()) {
+        throw std::invalid_argument("Erreur de syntaxe : parentheses non equilibrees (')' sans '(')");
+    }
+
+    // Retire le marqueur de parenthèse ouvrante.
+    pileOperateurs.pop();
 }
 
 double Calculatrice::lireNombre(const std::string& expression, std::size_t& index) const {
@@ -109,7 +126,39 @@ double Calculatrice::evaluer(const std::string& expression) {
             continue;
         }
 
-        if (c == '+' || c == '-' || c == '*' || c == '/') {
+        if (c == '(') {
+            if (!attendOperande) {
+                throw std::invalid_argument("Erreur de syntaxe : operateur manquant avant '('");
+            }
+            pileOperateurs.push(Operateur::ParentheseOuvrante);
+            attendOperande = true;
+            ++i;
+            continue;
+        }
+
+        if (c == ')') {
+            if (attendOperande) {
+                throw std::invalid_argument("Erreur de syntaxe : parenthese fermante inattendue");
+            }
+            traiterParentheseFermante();
+            attendOperande = false;
+            ++i;
+            continue;
+        }
+
+        if (c == '-') {
+            if (attendOperande) {
+                // Contexte unaire : début d'expression, après '(' ou après un opérateur.
+                traiterOperateur(Operateur::Negation);
+            } else {
+                traiterOperateur(Operateur::Soustraction);
+            }
+            attendOperande = true;
+            ++i;
+            continue;
+        }
+
+        if (c == '+' || c == '*' || c == '/') {
             if (attendOperande) {
                 throw std::invalid_argument("Erreur de syntaxe : operateur binaire inattendu");
             }
@@ -117,8 +166,6 @@ double Calculatrice::evaluer(const std::string& expression) {
             Operateur op = Operateur::Addition;
             if (c == '+') {
                 op = Operateur::Addition;
-            } else if (c == '-') {
-                op = Operateur::Soustraction;
             } else if (c == '*') {
                 op = Operateur::Multiplication;
             } else {
@@ -143,6 +190,9 @@ double Calculatrice::evaluer(const std::string& expression) {
     }
 
     while (!pileOperateurs.empty()) {
+        if (pileOperateurs.top() == Operateur::ParentheseOuvrante) {
+            throw std::invalid_argument("Erreur de syntaxe : parentheses non equilibrees ('(' sans ')')");
+        }
         appliquerOperation();
     }
 
