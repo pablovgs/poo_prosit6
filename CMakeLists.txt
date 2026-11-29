@@ -10,5 +10,14 @@ add_executable(calculatrice
     src/Calculatrice.cpp
     src/main.cpp
 )
-
 target_include_directories(calculatrice PRIVATE include)
+
+add_executable(tests_calculatrice
+    src/Outils.cpp
+    src/Calculatrice.cpp
+    tests/tests.cpp
+)
+target_include_directories(tests_calculatrice PRIVATE include)
+
+enable_testing()
+add_test(NAME TestsCalculatrice COMMAND tests_calculatrice)
