@@ -1,6 +1,7 @@
 #include "Calculatrice.h"
 #include "Outils.h"
 
+#include <cstddef>
 #include <stdexcept>
 
 void Calculatrice::appliquerOperation() {
@@ -50,7 +51,7 @@ double Calculatrice::evaluer(const std::string& expression) {
 
     // true au début, après '(' et après un opérateur.
     bool attendOperande = true;
-    size_t i = 0;
+    std::size_t i = 0;
 
     while (i < expression.size()) {
         char c = expression[i];

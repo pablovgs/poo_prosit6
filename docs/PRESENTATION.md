@@ -1,30 +1,98 @@
 # Fiche de présentation orale — Prosit 6
 
-Fiche courte et directe pour expliquer le projet demain.
+Fiche complète pour expliquer le projet demain, le récupérer sur n'importe quel ordinateur, le compiler et lancer les tests.
 
 ---
 
-## 1. Architecture en 30 secondes
+## 1. Marche à suivre pour récupérer le projet et lancer les tests (sur n'importe quel PC)
 
-Le projet est découpé en **3 parties simples** :
+### Étape 1 : Cloner le dépôt en local
+```bash
+git clone https://github.com/pablovgs/poo_prosit6.git
+cd poo_prosit6
+```
+
+### Étape 2 : Compiler et lancer les tests (selon les outils installés sur le PC)
+
+#### Option A — Avec CMake (Linux, macOS, Windows)
+```bash
+cmake -S . -B build
+cmake --build build
+```
+Puis lancer les tests et la calculatrice :
+- Sur **Linux / macOS** :
+  ```bash
+  ./build/tests_calculatrice
+  ./build/calculatrice
+  ```
+- Sur **Windows** :
+  ```bat
+  build\tests_calculatrice.exe
+  build\calculatrice.exe
+  ```
+
+#### Option B — Directement avec `g++` (Linux, macOS, Windows avec MinGW)
+```bash
+g++ -std=c++17 -Wall -Wextra -Iinclude src/Outils.cpp src/Calculatrice.cpp tests/tests.cpp -o tests_calculatrice
+./tests_calculatrice
+
+g++ -std=c++17 -Wall -Wextra -Iinclude src/Outils.cpp src/Calculatrice.cpp src/main.cpp -o calculatrice
+./calculatrice
+```
+
+#### Option C — Directement avec `clang++` (macOS / Linux)
+```bash
+clang++ -std=c++17 -Wall -Wextra -Iinclude src/Outils.cpp src/Calculatrice.cpp tests/tests.cpp -o tests_calculatrice
+./tests_calculatrice
+```
+
+#### Option D — Avec MSVC (`cl.exe`, Windows avec Visual Studio / Build Tools)
+Ouvrir **x64 Native Tools Command Prompt for VS**, aller dans `poo_prosit6`, puis :
+```bat
+mkdir build
+cl /nologo /std:c++17 /EHsc /W4 /Iinclude /Fobuild\ /Febuild\tests_calculatrice.exe src\Outils.cpp src\Calculatrice.cpp tests\tests.cpp
+build\tests_calculatrice.exe
+
+cl /nologo /std:c++17 /EHsc /W4 /Iinclude /Fobuild\ /Febuild\calculatrice.exe src\Outils.cpp src\Calculatrice.cpp src\main.cpp
+build\calculatrice.exe
+```
+
+> **Pourquoi le code compile sur n'importe quel PC ?**  
+> Il n'utilise **aucune bibliothèque externe** ni code spécifique à Windows ou Linux : uniquement du **C++17 standard** (`<stack>`, `<string>`, `<stdexcept>`, `<iostream>`, `<cmath>`, `<cstddef>`).
+
+---
+
+## 2. Explication des outils et concepts utilisés
+
+| Outil / Concept | Rôle dans le projet (comment l'expliquer à l'oral) |
+|---|---|
+| **Git & GitHub** | Gestionnaire de versions qui enregistre l'historique du projet étape par étape (commits) et permet de sauvegarder/récupérer le code sur n'importe quel poste. |
+| **`.gitignore`** | Fichier qui indique à Git de ne pas envoyer les fichiers générés lors de la compilation (`build/`, `.exe`, `.obj`, `.o`) sur GitHub. |
+| **CMake (`CMakeLists.txt`)** | Outil de configuration multiplateforme qui décrit comment compiler le projet (fichiers sources, dossier `include/`, norme C++17) quel que soit le compilateur installé. |
+| **Compilateur C++17 (`g++`, `clang++`, `cl.exe`)** | Traduit le code source C++ (`.cpp` + `.h`) en exécutable binaire. L'option `-Iinclude` (ou `/Iinclude`) lui indique où chercher les fichiers d'en-tête `.h`. |
+| **Séparation `.h` / `.cpp`** | Les fichiers `.h` (*headers*) déclarent les classes, types et fonctions (l'interface) ; les fichiers `.cpp` contiennent le code réel (l'implémentation). Les gardes `#ifndef ... #define ... #endif` évitent d'inclure deux fois le même `.h`. |
+| **`enum class Operateur`** | Énumération fortement typée : évite les conversions implicites en `int` et permet de distinguer clairement `-` binaire (`Soustraction`) de `-` unaire (`Negation`). |
+| **`namespace Outils`** | Espace de noms qui regroupe les fonctions mathématiques pures (`priorite`, `estUnaire`, `calculerBinaire`, `calculerUnaire`) séparément de la classe `Calculatrice`. |
+| **`std::stack` (STL)** | Adaptateur de conteneur de la bibliothèque standard C++ fonctionnant en **LIFO** (*Last In, First Out*). Évite de recoder une pile à la main et garantit aucune fuite mémoire. |
+| **Exceptions (`throw`, `try`, `catch`)** | Mécanisme standard C++ pour signaler une erreur proprement (`std::invalid_argument` pour la syntaxe, `std::runtime_error` pour la division par zéro) sans faire planter le programme. |
+| **Tests automatisés (`tests/tests.cpp`)** | Programme dédié qui vérifie automatiquement 21 cas (13 calculs valides + 8 cas d'erreur) après chaque modification du code. |
+
+---
+
+## 3. Architecture du code en 30 secondes
+
+Le projet est découpé en **3 briques simples** :
 
 1. **`enum class Operateur`** (`include/Operateur.h`) : les 6 symboles possibles dans la pile d'opérateurs (`Addition`, `Soustraction`, `Multiplication`, `Division`, `Negation`, `ParentheseOuvrante`).
 2. **`namespace Outils`** (`include/Outils.h`, `src/Outils.cpp`) : 4 petites fonctions pures qui ne touchent jamais aux piles (`priorite`, `estUnaire`, `calculerBinaire`, `calculerUnaire`).
-3. **`class Calculatrice`** (`include/Calculatrice.h`, `src/Calculatrice.cpp`) : possède les 2 piles `std::stack` et seulement 3 méthodes :
-   - `evaluer(expression)` *(publique)* : lit la chaîne caractère par caractère ;
+3. **`class Calculatrice`** (`include/Calculatrice.h`, `src/Calculatrice.cpp`) : possède les 2 piles `std::stack` et seulement **3 méthodes** :
+   - `evaluer(expression)` *(publique)* : parcourt la chaîne caractère par caractère ;
    - `traiterOperateur(op)` *(privée)* : applique les priorités avant d'empiler `op` ;
    - `appliquerOperation()` *(privée)* : dépile 1 opérateur, dépile 1 ou 2 nombres, calcule avec `Outils` et rempile le résultat.
 
 ---
 
-## 2. Pourquoi `enum class` ?
-
-- Avec un `char`, `'-'` ne permet pas de savoir si c'est une **soustraction** (`8 - 3`) ou une **négation unaire** (`-5`). Avec `enum class Operateur`, on a deux valeurs distinctes : `Soustraction` et `Negation`.
-- Un `enum class` est fortement typé (pas de conversion automatique en `int`) et ses noms sont préfixés (`Operateur::Addition`).
-
----
-
-## 3. Comment fonctionne `std::stack` ?
+## 4. Comment fonctionne `std::stack` ?
 
 Une pile est **LIFO** (*Last In, First Out* : dernier entré, premier sorti).
 
@@ -39,7 +107,7 @@ Dans `appliquerOperation()`, pour `8 - 3`, `8` a été empilé avant `3`. Donc `
 
 ---
 
-## 4. Priorités et associativité
+## 5. Priorités et associativité
 
 ```cpp
 while (!pileOperateurs.empty() &&
@@ -55,7 +123,7 @@ pileOperateurs.push(op);
 
 ---
 
-## 5. Parenthèses
+## 6. Parenthèses
 
 - `(` est empilée sur `pileOperateurs` et sert de **barrière** : les opérateurs avant `(` ne sont jamais exécutés tant qu'on est dedans.
 - `)` dépile et exécute tous les opérateurs jusqu'à `(`, puis retire `(`.
@@ -64,7 +132,7 @@ pileOperateurs.push(op);
 
 ---
 
-## 6. Négation unaire vs soustraction binaire
+## 7. Négation unaire vs soustraction binaire
 
 On utilise un seul booléen `attendOperande` :
 - `attendOperande == true` au début, après `(` et après un opérateur → un `-` est une **`Negation`** (unaire, 1 opérande).
@@ -78,7 +146,7 @@ Exemples :
 
 ---
 
-## 7. Simulation rapide à faire au tableau : `3 + 4 * (2 - 1)`
+## 8. Simulation rapide à faire au tableau : `3 + 4 * (2 - 1)`
 
 1. `3` → `Nombres: [3]`
 2. `+` → `Ops: [+]`
@@ -91,7 +159,7 @@ Exemples :
 
 ---
 
-## 8. Limites et améliorations possibles
+## 9. Limites et améliorations possibles
 
 - **Limites** : pas de multiplication implicite (`2(3)`), pas de `+` unaire (`+5`), pas de puissance (`^`).
 - **Améliorations** : ajouter la puissance `^` (associative à droite), ajouter des fonctions (`sqrt`, `sin`), ou afficher l'état des piles pas à pas.
