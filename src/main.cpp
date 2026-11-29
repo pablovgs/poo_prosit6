@@ -6,23 +6,18 @@
 
 int main() {
     Calculatrice calc;
-    std::string ligne;
+    std::string expression;
 
-    std::cout << "=== Prosit 6 : Calculatrice arithmetique (C++17) ===\n";
-    std::cout << "Entrez une expression arithmetique (ou 'q' pour quitter) :\n";
+    std::cout << "Calculatrice Prosit 6 (tapez 'q' pour quitter)\n";
 
     while (true) {
-        std::cout << "\n> ";
-        if (!std::getline(std::cin, ligne)) {
-            break;
-        }
-        if (ligne == "q" || ligne == "Q" || ligne == "quit" || ligne == "exit") {
+        std::cout << "> ";
+        if (!std::getline(std::cin, expression) || expression == "q") {
             break;
         }
 
         try {
-            double resultat = calc.evaluer(ligne);
-            std::cout << "= " << resultat << "\n";
+            std::cout << "= " << calc.evaluer(expression) << "\n";
         } catch (const std::exception& e) {
             std::cout << "Erreur : " << e.what() << "\n";
         }

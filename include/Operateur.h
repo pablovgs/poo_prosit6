@@ -1,9 +1,8 @@
 #ifndef OPERATEUR_H
 #define OPERATEUR_H
 
-// Représente les différents opérateurs manipulés par la calculatrice.
-// L'utilisation d'un enum class permet de distinguer clairement
-// la soustraction binaire de la négation unaire.
+// Opérateurs stockés dans la pile d'opérateurs.
+// enum class permet de distinguer la soustraction (-) de la négation unaire (-x).
 enum class Operateur {
     Addition,
     Soustraction,
@@ -13,4 +12,4 @@ enum class Operateur {
     ParentheseOuvrante
 };
 
-#endif // OPERATEUR_H
+#endif

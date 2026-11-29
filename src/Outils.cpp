@@ -17,7 +17,7 @@ int priorite(Operateur op) {
         case Operateur::ParentheseOuvrante:
             return 0;
     }
-    throw std::invalid_argument("Operateur inconnu lors du calcul de priorite");
+    return 0;
 }
 
 bool estUnaire(Operateur op) {
@@ -34,11 +34,11 @@ double calculerBinaire(double a, double b, Operateur op) {
             return a * b;
         case Operateur::Division:
             if (b == 0.0) {
-                throw std::runtime_error("Erreur mathematique : division par zero");
+                throw std::runtime_error("Division par zero");
             }
             return a / b;
         default:
-            throw std::invalid_argument("Operateur non binaire passe a calculerBinaire");
+            throw std::invalid_argument("Operateur binaire invalide");
     }
 }
 
@@ -46,7 +46,7 @@ double calculerUnaire(double a, Operateur op) {
     if (op == Operateur::Negation) {
         return -a;
     }
-    throw std::invalid_argument("Operateur non unaire passe a calculerUnaire");
+    throw std::invalid_argument("Operateur unaire invalide");
 }
 
 } // namespace Outils

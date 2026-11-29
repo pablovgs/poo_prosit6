@@ -1,28 +1,6 @@
-# Dossiers de build
 build/
-cmake-build-*/
-out/
-
-# Binaires et fichiers objets
 *.exe
-*.out
-*.app
-*.o
 *.obj
-*.pdb
-*.ilk
-*.lib
-*.dll
-
-# IDE et éditeurs
-.vscode/
+*.o
 .vs/
-.idea/
-*.suo
-*.user
-*.sln
-*.vcxproj*
-
-# Fichiers système
-.DS_Store
-Thumbs.db
+.vscode/

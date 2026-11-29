@@ -1,38 +1,24 @@
 #include "Calculatrice.h"
 #include "Outils.h"
 
-#include <cctype>
 #include <stdexcept>
 
-void Calculatrice::reinitialiser() {
-    while (!pileNombres.empty()) {
-        pileNombres.pop();
-    }
-    while (!pileOperateurs.empty()) {
-        pileOperateurs.pop();
-    }
-}
-
 void Calculatrice::appliquerOperation() {
-    if (pileOperateurs.empty()) {
-        throw std::runtime_error("Aucun operateur a appliquer");
-    }
-
     Operateur op = pileOperateurs.top();
     pileOperateurs.pop();
 
     if (Outils::estUnaire(op)) {
         if (pileNombres.empty()) {
-            throw std::invalid_argument("Operande manquant pour l'operateur unaire");
+            throw std::invalid_argument("Operande manquant");
         }
         double a = pileNombres.top();
         pileNombres.pop();
         pileNombres.push(Outils::calculerUnaire(a, op));
     } else {
         if (pileNombres.size() < 2) {
-            throw std::invalid_argument("Operandes insuffisants pour l'operateur binaire");
+            throw std::invalid_argument("Operandes manquants");
         }
-        // Attention à l'ordre LIFO : le sommet de la pile est l'opérande droit (b).
+        // En LIFO, on dépile d'abord b (à droite), puis a (à gauche).
         double b = pileNombres.top();
         pileNombres.pop();
         double a = pileNombres.top();
@@ -42,16 +28,13 @@ void Calculatrice::appliquerOperation() {
 }
 
 void Calculatrice::traiterOperateur(Operateur op) {
-    // La négation unaire est associative à droite (ex: --2 = -(-2)) :
-    // on l'empile directement sans dépiler une éventuelle négation précédente.
+    // La négation unaire s'empile directement (ex: --2 = -(-2)).
     if (Outils::estUnaire(op)) {
         pileOperateurs.push(op);
         return;
     }
 
-    // Les opérateurs binaires sont associatifs à gauche :
-    // on exécute tout opérateur en attente de priorité supérieure ou égale,
-    // sans jamais franchir une parenthèse ouvrante.
+    // Tant que le sommet a une priorité >= et n'est pas '(', on calcule.
     while (!pileOperateurs.empty() &&
            pileOperateurs.top() != Operateur::ParentheseOuvrante &&
            Outils::priorite(pileOperateurs.top()) >= Outils::priorite(op)) {
@@ -60,75 +43,58 @@ void Calculatrice::traiterOperateur(Operateur op) {
     pileOperateurs.push(op);
 }
 
-void Calculatrice::traiterParentheseFermante() {
-    while (!pileOperateurs.empty() &&
-           pileOperateurs.top() != Operateur::ParentheseOuvrante) {
-        appliquerOperation();
-    }
-
-    if (pileOperateurs.empty()) {
-        throw std::invalid_argument("Erreur de syntaxe : parentheses non equilibrees (')' sans '(')");
-    }
-
-    // Retire le marqueur de parenthèse ouvrante.
-    pileOperateurs.pop();
-}
-
-double Calculatrice::lireNombre(const std::string& expression, std::size_t& index) const {
-    std::size_t debut = index;
-    bool pointVu = false;
-    bool chiffreVu = false;
-
-    while (index < expression.size()) {
-        unsigned char c = static_cast<unsigned char>(expression[index]);
-        if (std::isdigit(c)) {
-            chiffreVu = true;
-            ++index;
-        } else if (c == '.') {
-            if (pointVu) {
-                throw std::invalid_argument("Nombre decimal invalide : plusieurs points");
-            }
-            pointVu = true;
-            ++index;
-        } else {
-            break;
-        }
-    }
-
-    if (!chiffreVu) {
-        throw std::invalid_argument("Nombre decimal invalide : aucun chiffre");
-    }
-
-    std::string texteNombre = expression.substr(debut, index - debut);
-    return std::stod(texteNombre);
-}
-
 double Calculatrice::evaluer(const std::string& expression) {
-    reinitialiser();
+    // Réinitialise les deux piles avant chaque calcul.
+    pileNombres = {};
+    pileOperateurs = {};
 
+    // true au début, après '(' et après un opérateur.
     bool attendOperande = true;
-    std::size_t i = 0;
+    size_t i = 0;
 
     while (i < expression.size()) {
-        unsigned char c = static_cast<unsigned char>(expression[i]);
+        char c = expression[i];
 
-        if (std::isspace(c)) {
+        if (c == ' ' || c == '\t') {
             ++i;
             continue;
         }
 
-        if (std::isdigit(c) || c == '.') {
+        // Lecture d'un nombre entier ou décimal.
+        if ((c >= '0' && c <= '9') || c == '.') {
             if (!attendOperande) {
-                throw std::invalid_argument("Erreur de syntaxe : deux nombres consecutifs sans operateur");
+                throw std::invalid_argument("Operateur manquant entre deux nombres");
             }
-            pileNombres.push(lireNombre(expression, i));
+            std::string texte;
+            bool pointVu = false;
+            bool chiffreVu = false;
+
+            while (i < expression.size() &&
+                   ((expression[i] >= '0' && expression[i] <= '9') || expression[i] == '.')) {
+                if (expression[i] == '.') {
+                    if (pointVu) {
+                        throw std::invalid_argument("Nombre decimal invalide");
+                    }
+                    pointVu = true;
+                } else {
+                    chiffreVu = true;
+                }
+                texte += expression[i];
+                ++i;
+            }
+
+            if (!chiffreVu) {
+                throw std::invalid_argument("Nombre decimal invalide");
+            }
+
+            pileNombres.push(std::stod(texte));
             attendOperande = false;
             continue;
         }
 
         if (c == '(') {
             if (!attendOperande) {
-                throw std::invalid_argument("Erreur de syntaxe : operateur manquant avant '('");
+                throw std::invalid_argument("Operateur manquant avant '('");
             }
             pileOperateurs.push(Operateur::ParentheseOuvrante);
             attendOperande = true;
@@ -138,9 +104,16 @@ double Calculatrice::evaluer(const std::string& expression) {
 
         if (c == ')') {
             if (attendOperande) {
-                throw std::invalid_argument("Erreur de syntaxe : parenthese fermante inattendue");
+                throw std::invalid_argument("Parenthese fermante inattendue");
             }
-            traiterParentheseFermante();
+            while (!pileOperateurs.empty() &&
+                   pileOperateurs.top() != Operateur::ParentheseOuvrante) {
+                appliquerOperation();
+            }
+            if (pileOperateurs.empty()) {
+                throw std::invalid_argument("Parentheses non equilibrees");
+            }
+            pileOperateurs.pop(); // Retire '('
             attendOperande = false;
             ++i;
             continue;
@@ -148,7 +121,6 @@ double Calculatrice::evaluer(const std::string& expression) {
 
         if (c == '-') {
             if (attendOperande) {
-                // Contexte unaire : début d'expression, après '(' ou après un opérateur.
                 traiterOperateur(Operateur::Negation);
             } else {
                 traiterOperateur(Operateur::Soustraction);
@@ -160,44 +132,39 @@ double Calculatrice::evaluer(const std::string& expression) {
 
         if (c == '+' || c == '*' || c == '/') {
             if (attendOperande) {
-                throw std::invalid_argument("Erreur de syntaxe : operateur binaire inattendu");
+                throw std::invalid_argument("Operateur inattendu");
             }
-
-            Operateur op = Operateur::Addition;
             if (c == '+') {
-                op = Operateur::Addition;
+                traiterOperateur(Operateur::Addition);
             } else if (c == '*') {
-                op = Operateur::Multiplication;
+                traiterOperateur(Operateur::Multiplication);
             } else {
-                op = Operateur::Division;
+                traiterOperateur(Operateur::Division);
             }
-
-            traiterOperateur(op);
             attendOperande = true;
             ++i;
             continue;
         }
 
-        throw std::invalid_argument("Erreur de syntaxe : caractere invalide dans l'expression");
+        throw std::invalid_argument("Caractere invalide");
     }
 
     if (pileNombres.empty() && pileOperateurs.empty()) {
-        throw std::invalid_argument("Erreur de syntaxe : expression vide");
+        throw std::invalid_argument("Expression vide");
     }
-
     if (attendOperande) {
-        throw std::invalid_argument("Erreur de syntaxe : expression incomplete");
+        throw std::invalid_argument("Expression incomplete");
     }
 
     while (!pileOperateurs.empty()) {
         if (pileOperateurs.top() == Operateur::ParentheseOuvrante) {
-            throw std::invalid_argument("Erreur de syntaxe : parentheses non equilibrees ('(' sans ')')");
+            throw std::invalid_argument("Parentheses non equilibrees");
         }
         appliquerOperation();
     }
 
     if (pileNombres.size() != 1) {
-        throw std::runtime_error("Erreur interne : resultat ambigu apres evaluation");
+        throw std::runtime_error("Expression invalide");
     }
 
     return pileNombres.top();
