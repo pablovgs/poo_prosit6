@@ -8,16 +8,17 @@ int main() {
     Calculatrice calc;
     std::string expression;
 
-    std::cout << "Calculatrice Prosit 6 (tapez 'q' pour quitter)\n";
+    std::cout << "CALCULATRICE PROSIT 6\n";
 
     while (true) {
-        std::cout << "> ";
+        std::cout << "Entrez une expression (q pour quitter) : ";
         if (!std::getline(std::cin, expression) || expression == "q") {
             break;
         }
 
         try {
-            std::cout << "= " << calc.evaluer(expression) << "\n";
+            const double resultat = calc.evaluer(expression);
+            std::cout << "Résultat : " << resultat << "\n";
         } catch (const std::exception& e) {
             std::cout << "Erreur : " << e.what() << "\n";
         }
